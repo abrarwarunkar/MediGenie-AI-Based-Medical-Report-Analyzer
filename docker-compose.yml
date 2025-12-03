@@ -1,0 +1,39 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: medigenie_postgres
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${DB_NAME:-medigenie}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - medigenie-network
+
+  summarization-service:
+    build: ./python-services/summarization_service
+    container_name: medigenie_summarization
+    ports:
+      - "8000:8000"
+    networks:
+      - medigenie-network
+
+  anomaly-detection-service:
+    build: ./python-services/anomaly_detection_service
+    container_name: medigenie_anomaly
+    ports:
+      - "8001:8001"
+    networks:
+      - medigenie-network
+
+networks:
+  medigenie-network:
+    driver: bridge
+
+volumes:
+  postgres_data:

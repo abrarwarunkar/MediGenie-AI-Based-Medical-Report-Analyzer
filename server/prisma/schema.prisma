@@ -1,0 +1,67 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String          @id @default(uuid())
+  name          String
+  email         String          @unique
+  password_hash String
+  created_at    DateTime        @default(now())
+  updated_at    DateTime        @updatedAt
+  reports       MedicalReport[]
+}
+
+model MedicalReport {
+  id                String          @id @default(uuid())
+  user_id           String
+  user              User            @relation(fields: [user_id], references: [id])
+  original_filename String
+  file_type         String // pdf, image
+  gcs_file_path     String
+  upload_date       DateTime        @default(now())
+  report_date       DateTime?
+  status            String // uploaded, processed, failed
+  report_text       ReportText?
+  report_summary    ReportSummary?
+  report_metrics    ReportMetric[]
+}
+
+model ReportText {
+  id         String        @id @default(uuid())
+  report_id  String        @unique
+  report     MedicalReport @relation(fields: [report_id], references: [id])
+  ocr_text   String
+  language   String?
+  created_at DateTime      @default(now())
+}
+
+model ReportSummary {
+  id           String        @id @default(uuid())
+  report_id    String        @unique
+  report       MedicalReport @relation(fields: [report_id], references: [id])
+  summary_text String
+  key_insights Json? // Storing as JSON for flexibility
+  risk_level   String? // low, medium, high
+  created_at   DateTime      @default(now())
+}
+
+model ReportMetric {
+  id              String        @id @default(uuid())
+  report_id       String
+  report          MedicalReport @relation(fields: [report_id], references: [id])
+  metric_name     String
+  metric_value    String // Keeping as string to handle various formats, can cast later
+  unit            String?
+  reference_range String?
+  is_flagged      Boolean       @default(false)
+  created_at      DateTime      @default(now())
+}
